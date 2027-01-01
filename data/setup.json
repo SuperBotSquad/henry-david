@@ -1,0 +1,83 @@
+{
+  "_about": "What Henry David needs before he can work. Read by the setup_check skill at the start of a session.",
+  "programs": [
+    {
+      "name": "Python",
+      "run": [
+        "python",
+        "--version"
+      ],
+      "min": "3.10",
+      "hint": "install Python 3.10 or newer"
+    },
+    {
+      "name": "Node.js",
+      "run": [
+        "node",
+        "--version"
+      ],
+      "min": "20",
+      "hint": "install Node.js 20 or newer (for the book studio app)"
+    }
+  ],
+  "packages": [
+    {
+      "name": "httpx",
+      "import": "httpx",
+      "hint": "pip install -r requirements.txt"
+    },
+    {
+      "name": "pypdf",
+      "import": "pypdf",
+      "required": false,
+      "hint": "pip install -r requirements.txt (only for trimming KDP cover PDFs)"
+    }
+  ],
+  "configs": [
+    {
+      "name": "henry-david-passphrase.txt",
+      "warn_if_equals": "change-this-phrase",
+      "hint": "put a phrase of your own in config/henry-david-passphrase.txt (it is how you approve Henry changing his own skills and workflows)"
+    },
+    {
+      "name": "facgf-studio.json",
+      "fields": [
+        "base_url"
+      ],
+      "required": false,
+      "hint": "optional: the studio's default address (http://127.0.0.1:3150) is used"
+    },
+    {
+      "name": "comfyui.json",
+      "fields": [
+        "base_url"
+      ],
+      "required": false,
+      "hint": "optional, for artwork: put your ComfyUI address in config/comfyui.json"
+    }
+  ],
+  "files": [],
+  "services": [
+    {
+      "name": "Book studio",
+      "config": "facgf-studio.json",
+      "field": "base_url",
+      "default_url": "http://127.0.0.1:3150",
+      "path": "/api/health",
+      "hint": "start apps/the-fun-activity-coloring-guide-factory/run.bat, or ask Henry to start it"
+    },
+    {
+      "name": "ComfyUI",
+      "config": "comfyui.json",
+      "field": "base_url",
+      "path": "/system_stats",
+      "required": false,
+      "hint": "start ComfyUI when you want artwork"
+    }
+  ],
+  "workflows": [
+    "build-book",
+    "kdp-ready",
+    "trash-cleanup"
+  ]
+}

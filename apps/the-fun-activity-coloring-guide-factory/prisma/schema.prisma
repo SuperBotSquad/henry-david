@@ -1,0 +1,254 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// ============================================================================
+// Projects (Brand / Series Container) & Personas (Brand Factory)
+// ============================================================================
+
+model Project {
+  id          String   @id @default(cuid())
+  title       String
+  slug        String   @unique
+  description String?
+  status      String   @default("active") // active | archived
+  tags        String? // JSON array of strings
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  personas Persona[]
+  books    Book[]
+  assets   Asset[]
+  comments Comment[]
+  events   NotificationEvent[]
+}
+
+model Persona {
+  id                   String   @id @default(cuid())
+  projectId            String
+  project              Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name                 String
+  characterName        String
+  characterDescription String?
+  constitution         String?
+  website              String?
+  themePresetsJson     String? // JSON array of { label, theme, abbreviatedTheme }
+  defaultImagesJson    String? // JSON map of slot -> assetId
+  isActive             Boolean  @default(false)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  books Book[]
+
+  @@index([projectId])
+}
+
+// ============================================================================
+// Books (Inside a Project) & Ordered Pages / Sections
+// ============================================================================
+
+model Book {
+  id                 String   @id @default(cuid())
+  projectId          String
+  project            Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  personaId          String?
+  persona            Persona? @relation(fields: [personaId], references: [id], onDelete: SetNull)
+  title              String
+  subTitle           String?
+  theme              String?
+  abbreviatedTheme   String?
+  bookType           String   @default("coloring_activity") // coloring_activity | illustrated_guide | puzzle_book | text_book | custom
+  bookSize           String   @default("letter") // letter | trade | novel | digest | a4 | landscape | square
+  bylineLabel        String   @default("Written & Illustrated by")
+  bylines            String?
+  publisher          String?
+  copyright          String?
+  insideGutterIn     Float    @default(0.75)
+  outsideMarginIn    Float    @default(0.5)
+  topMarginIn        Float    @default(0.5)
+  bottomMarginIn     Float    @default(0.5)
+  alternatingGutters Boolean  @default(true)
+  showPageNumbers    Boolean  @default(true)
+  includeToc         Boolean  @default(true)
+  defaultLayout      String   @default("spread_text_left")
+  fontsJson          String? // JSON FontSettings + FontSizeSettings
+  status             String   @default("draft") // draft | in_review | approved | published | archived
+  order              Int      @default(0)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  pages         Page[]
+  comments      Comment[]
+  events        NotificationEvent[]
+  pageRevisions PageRevision[]
+
+  @@index([projectId])
+  @@index([personaId])
+}
+
+model Page {
+  id               String   @id @default(cuid())
+  bookId           String
+  book             Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  section          String // front_matter | chapter | activity | back_matter
+  pageType         String // cover | welcome | how_to | toc | epigraph | chapter | crossword | word_scramble | word_search | maze | quiz | draw_by_grid | dots_and_boxes | notebook | congratulations | acknowledgments | wish_you_were_here | about | fun_facts | other_books
+  order            Int      @default(0)
+  title            String
+  subTitle         String?
+  bodyText         String?
+  characterQuote   String?
+  layout           String   @default("spread_text_left") // spread_text_left | spread_image_left | single_image | single_text | coloring_spread
+  showQuote        Boolean  @default(true)
+  showChibis       Boolean  @default(false)
+  includeInToc     Boolean  @default(true)
+  visible          Boolean  @default(true)
+  dataJson         String? // JSON payload for puzzles, glossary, quiz, notebook, award toggles, custom layout options
+  status           String   @default("draft") // draft | ready_for_review | approved | needs_revision
+  statusUpdatedBy  String?
+  statusUpdatedVia String? // ui | api
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  takes    Take[]
+  comments Comment[]
+
+  @@index([bookId, order])
+}
+
+// ============================================================================
+// Media & Font Assets (Shared & Project Pool) + Non-Destructive Takes
+// ============================================================================
+
+model Asset {
+  id             String   @id @default(cuid())
+  projectId      String?
+  project        Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name           String
+  mediaType      String   @default("image") // image | font
+  tags           String? // JSON array of strings
+  filePath       String // Relative path inside STORAGE_DIR
+  fileUrl        String // Public API URL /api/media/:id/file
+  mimeType       String
+  fileSize       Int
+  width          Int?
+  height         Int?
+  hash           String? // SHA-256 dedup hash
+  isArchived     Boolean  @default(false)
+  uploadedBy     String?
+  uploadedVia    String? // ui | api
+  notes          String?
+  // Provenance / Recipe
+  sourceType     String?  @default("uploaded") // uploaded | generated | edited | stock
+  generatorModel String?
+  prompt         String?
+  negativePrompt String?
+  seed           String?
+  inputAssetIds  String? // JSON array of parent asset IDs
+  paramsJson     String? // JSON object of settings / edit steps
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  takes Take[]
+
+  @@index([projectId])
+  @@index([hash])
+}
+
+model Take {
+  id         String   @id @default(cuid())
+  pageId     String
+  page       Page     @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  assetId    String
+  asset      Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  slot       String   @default("main") // main | character | chibi1 | chibi2 | cover | award | reference
+  takeNumber Int      @default(1)
+  label      String?
+  isActive   Boolean  @default(false)
+  rating     String? // winner | candidate | needs_work
+  feedback   String?
+  notes      String?
+  createdBy  String?
+  createdVia String? // ui | api
+  createdAt  DateTime @default(now())
+
+  @@index([pageId, slot])
+  @@index([assetId])
+}
+
+// ============================================================================
+// 3-Level Comments (Full Attribution) & Activity / SSE Events
+// ============================================================================
+
+model Comment {
+  id          String    @id @default(cuid())
+  projectId   String?
+  project     Project?  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  bookId      String?
+  book        Book?     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  pageId      String?
+  page        Page?     @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  authorName  String
+  authorType  String    @default("human") // human | agent
+  source      String    @default("ui") // ui | api
+  content     String
+  resolved    Boolean   @default(false)
+  resolvedBy  String?
+  resolvedVia String? // ui | api
+  resolvedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([projectId])
+  @@index([bookId])
+  @@index([pageId])
+}
+
+model NotificationEvent {
+  id          String   @id @default(cuid())
+  projectId   String?
+  project     Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  bookId      String?
+  book        Book?    @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  pageId      String?
+  eventType   String
+  authorName  String
+  authorType  String
+  source      String   @default("ui") // ui | api
+  message     String
+  payloadJson String?
+  read        Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@index([projectId, createdAt])
+  @@index([bookId, createdAt])
+}
+
+// ============================================================================
+// Page history: a snapshot of a page taken BEFORE every change, so any edit,
+// image change or deletion can be undone. pageId is deliberately NOT a foreign
+// key: the history of a deleted page must outlive the page (that is the Trash).
+// ============================================================================
+
+model PageRevision {
+  id           String    @id @default(cuid())
+  bookId       String
+  book         Book      @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  pageId       String // "" for book-level entries (reorder)
+  action       String // update | images | puzzle | delete | restore | reorder
+  title        String // page title at that moment (for listings)
+  pageType     String
+  snapshotJson String // full page (+ takes) as it was BEFORE the change; { orders } for reorder
+  authorName   String
+  authorType   String
+  source       String    @default("ui") // ui | api
+  restoredAt   DateTime? // set on a "delete" entry once the page has been brought back
+  createdAt    DateTime  @default(now())
+
+  @@index([bookId, createdAt])
+  @@index([pageId, createdAt])
+}

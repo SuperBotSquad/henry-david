@@ -1,0 +1,88 @@
+# =============================================================================
+# Henry David — what never gets committed
+# Leading "/" anchors a rule to the repo root so it can't accidentally match
+# a same-named folder deeper in the tree (e.g. .agent/skills/config/).
+# =============================================================================
+
+# --- Your settings and keys (read only through the config skill) -------------
+# The blank config files ship with the repo so they are there to fill in.
+# Because they are tracked, git WILL show your edits to them as changes.
+# Before you ever commit or push from your copy, run this once so git ignores
+# your edits to them:
+#
+#   git update-index --skip-worktree config/comfyui.json config/facgf-studio.json config/henry-david-passphrase.txt
+#
+# Everything else that appears in config/ (anything you add) is ignored here.
+/config/*
+!/config/README.md
+!/config/comfyui.json
+!/config/facgf-studio.json
+!/config/henry-david-passphrase.txt
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# --- Host-runtime managed / ephemeral ----------------------------------------
+.venv/
+venv/
+.built
+.pi_sessions/
+/reports/
+
+# --- Working dirs: ignore contents, keep the folder + its README -------------
+# ("dir/*" not "dir/" so the README negation can un-ignore the file.)
+/data/*
+!/data/README.md
+!/data/setup.json
+/temp/*
+!/temp/README.md
+/memory/*
+!/memory/README.md
+/feedback/*
+!/feedback/README.md
+
+# Projects: in-flight work stays local; finished projects in done/ ship.
+/projects/active/*
+# The build history of Henry David himself is internal notes, not a sample.
+/projects/done/build-henry-david/
+
+# --- Python ------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+
+# --- Node / Next.js (safety net; the app also has its own .gitignore) --------
+node_modules/
+.next/
+dist/
+coverage/
+*.tsbuildinfo
+
+# --- Local databases (use the app's JSON/ZIP backup export instead) ----------
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# --- Logs --------------------------------------------------------------------
+*.log
+
+# --- Editors & OS ------------------------------------------------------------
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Binaries & large media --------------------------------------------------
+*.exe
+*.app
+*.mp4
+*.mov
+*.avi
+*.flv
+*.wmv
+*.tiff
+*.safetensors
+*.ckpt
